@@ -1035,3 +1035,4 @@ ginstall() {
   echo ""
   echo "${GREEN}Installation complete!${NC}"
 }
+
