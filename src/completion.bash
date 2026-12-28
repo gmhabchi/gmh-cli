@@ -41,6 +41,7 @@ gbright
 ginstall
 ghelp
 run_intervals
+check_favicons
 "
 
 # Environment names
@@ -81,27 +82,28 @@ production-euw2
 # dockerKill completion
 _dockerKill_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "all main" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "all main" -- "$cur")
 }
 
 # Environment-aware completions
 _env_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "$_gmh_envs" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "$_gmh_envs" -- "$cur")
 }
 
 # podCheck completion
 _podCheck_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     if [[ "$prev" == "-n" || "$prev" == "--namespace" ]]; then
-        local namespaces=$(kubectl get namespaces 2>/dev/null | awk 'NR>1 {print $1}')
-        COMPREPLY=($(compgen -W "$namespaces" -- "$cur"))
+        local namespaces
+        namespaces=$(kubectl get namespaces 2>/dev/null | awk 'NR>1 {print $1}')
+        mapfile -t COMPREPLY < <(compgen -W "$namespaces" -- "$cur")
     elif [[ "$prev" == "-t" || "$prev" == "--type" ]]; then
-        COMPREPLY=($(compgen -W "status resource" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "status resource" -- "$cur")
     elif [[ "$cur" == -* ]]; then
-        COMPREPLY=($(compgen -W "-n --namespace -t --type" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "-n --namespace -t --type" -- "$cur")
     else
         _env_complete
     fi
@@ -110,13 +112,14 @@ _podCheck_complete() {
 # jobCheck completion
 _jobCheck_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     if [[ "$prev" == "-n" ]]; then
-        local namespaces=$(kubectl get namespaces 2>/dev/null | awk 'NR>1 {print $1}')
-        COMPREPLY=($(compgen -W "$namespaces" -- "$cur"))
+        local namespaces
+        namespaces=$(kubectl get namespaces 2>/dev/null | awk 'NR>1 {print $1}')
+        mapfile -t COMPREPLY < <(compgen -W "$namespaces" -- "$cur")
     elif [[ "$cur" == -* ]]; then
-        COMPREPLY=($(compgen -W "-n" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "-n" -- "$cur")
     else
         _env_complete
     fi
@@ -125,14 +128,15 @@ _jobCheck_complete() {
 # podClean completion - supports both env and namespace
 _podClean_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     # If previous word was a full environment name, suggest namespaces
     if [[ "$prev" =~ ^(staging|staging-internal|staging-us|staging-internal-us|staging-uk|staging-internal-uk|production|production-internal|production-us|production-internal-us|production-uk|production-internal-uk)$ ]]; then
         # Get namespaces from current context (if kubectl is available)
-        if command -v kubectl &> /dev/null; then
-            local namespaces=$(kubectl get namespaces --context "$prev/main" 2>/dev/null | awk 'NR>1 {print $1}')
-            COMPREPLY=($(compgen -W "$namespaces" -- "$cur"))
+        if command -v kubectl &>/dev/null; then
+            local namespaces
+            namespaces=$(kubectl get namespaces --context "$prev/main" 2>/dev/null | awk 'NR>1 {print $1}')
+            mapfile -t COMPREPLY < <(compgen -W "$namespaces" -- "$cur")
         fi
     else
         _env_complete
@@ -152,48 +156,49 @@ _nodeCount_complete() {
 # penv completion (pulumi environments)
 _penv_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "$_gmh_pulumi_envs" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "$_gmh_pulumi_envs" -- "$cur")
 }
 
 # pstack completion (environments)
 _pstack_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "$_gmh_pulumi_stack_envs" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "$_gmh_pulumi_stack_envs" -- "$cur")
 }
 
 # psecrets completion
 _psecrets_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "$_gmh_pulumi_stack_envs" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "$_gmh_pulumi_stack_envs" -- "$cur")
 }
 
 # cognito_search completion
 _cognito_search_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     # If we're on the second argument (after phone number), suggest environments
     if [[ $COMP_CWORD -eq 2 ]]; then
-        COMPREPLY=($(compgen -W "$_gmh_full_envs count" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "$_gmh_envs count" -- "$cur")
     elif [[ $COMP_CWORD -eq 3 ]]; then
-        COMPREPLY=($(compgen -W "count" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "count" -- "$cur")
     fi
 }
 
 # kubectl_secrets completion
 _kubectl_secrets_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     if [[ $COMP_CWORD -eq 2 ]]; then
         # Second arg: environment
         _env_complete
     elif [[ $COMP_CWORD -eq 3 ]]; then
         # Third arg: namespace
-        if command -v kubectl &> /dev/null; then
+        if command -v kubectl &>/dev/null; then
             local env="${COMP_WORDS[2]}"
-            local namespaces=$(kubectl get namespaces --context "$env/main" 2>/dev/null | awk 'NR>1 {print $1}')
-            COMPREPLY=($(compgen -W "$namespaces" -- "$cur"))
+            local namespaces
+            namespaces=$(kubectl get namespaces --context "$env/main" 2>/dev/null | awk 'NR>1 {print $1}')
+            mapfile -t COMPREPLY < <(compgen -W "$namespaces" -- "$cur")
         fi
     fi
 }
@@ -201,18 +206,18 @@ _kubectl_secrets_complete() {
 # vmLogs completion
 _vmLogs_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "follow f" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "follow f" -- "$cur")
 }
 
 # airflow_pod_clean completion
 _airflow_pod_clean_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     if [[ $COMP_CWORD -eq 1 ]]; then
-        COMPREPLY=($(compgen -W "list delete help" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "list delete help" -- "$cur")
     elif [[ $COMP_CWORD -eq 2 ]]; then
-        COMPREPLY=($(compgen -W "staging production" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "staging production" -- "$cur")
     fi
 }
 
@@ -224,33 +229,34 @@ _fathomDB_complete() {
 # kuttle_init completion
 _kuttle_init_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "production-internal staging-internal" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "production-internal staging-internal" -- "$cur")
 }
 
 # natGateways completion - suggest AWS profiles
 _natGateways_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
     # Suggest common AWS profile names
-    local profiles=$(aws configure list-profiles 2>/dev/null)
+    local profiles
+    profiles=$(aws configure list-profiles 2>/dev/null)
     if [[ -n "$profiles" ]]; then
-        COMPREPLY=($(compgen -W "$profiles" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "$profiles" -- "$cur")
     fi
 }
 
 # ghelp completion - suggest all function names
 _ghelp_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    COMPREPLY=($(compgen -W "$_gmh_functions" -- "$cur"))
+    mapfile -t COMPREPLY < <(compgen -W "$_gmh_functions" -- "$cur")
 }
 
 # html-live completion - suggest common ports and directories
 _html_live_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
     if [[ $COMP_CWORD -eq 1 ]]; then
-        COMPREPLY=($(compgen -W "8080 3000 5000 8000" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "8080 3000 5000 8000" -- "$cur")
     elif [[ $COMP_CWORD -eq 2 ]]; then
         # Directory completion
-        COMPREPLY=($(compgen -d -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -d -- "$cur")
     fi
 }
 
@@ -258,24 +264,30 @@ _html_live_complete() {
 _PWgen_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
     if [[ $COMP_CWORD -eq 1 ]]; then
-        COMPREPLY=($(compgen -W "simple 12 16 20 24 32" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "simple 12 16 20 24 32" -- "$cur")
     elif [[ $COMP_CWORD -eq 2 ]]; then
-        COMPREPLY=($(compgen -W "simple" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "simple" -- "$cur")
     fi
 }
 
 # run_intervals completion
 _run_intervals_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
     if [[ "$prev" == "-n" ]]; then
-        COMPREPLY=($(compgen -W "1 3 5 10" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "1 3 5 10" -- "$cur")
     elif [[ "$prev" == "-w" ]]; then
-        COMPREPLY=($(compgen -W "5 10 30 60 2m 5m 10m 1h" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "5 10 30 60 2m 5m 10m 1h" -- "$cur")
     elif [[ "$cur" == -* ]]; then
-        COMPREPLY=($(compgen -W "-n -w --" -- "$cur"))
+        mapfile -t COMPREPLY < <(compgen -W "-n -w --" -- "$cur")
     fi
+}
+
+# check_favicons completion
+_check_favicons_complete() {
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    mapfile -t COMPREPLY < <(compgen -d -- "$cur")
 }
 
 # Register completions for each function
